@@ -113,8 +113,8 @@ const findStop = id => { for (const d of DAYS) for (const s of stopsOf(d)) if (s
 const view = $("#view");
 function setTab(t) { document.querySelectorAll(".tabbar a").forEach(a => a.classList.toggle("on", a.dataset.tab === t)); }
 
-const FALLBACK = { coronari:"navona", sanluigi:"panteon", ignazio:"panteon", margutta:"spagna", tiendas1:"spagna", palatino:"foro", campidoglio:"vista-coliseo", vincoli:"foro", monti:"trastevere", acquapaola:"portada", smtrastevere:"trastevere", trilussa:"trastevere", sabina:"cerradura", circo:"foro", bocca:"tiberina", gueto:"tiberina", argentina:"panteon", despedida:"panteon", popolo:"spagna", pincio:"portada", popolochiesa:"spagna" };
-const imgOf = s => s.img || FALLBACK[s.id] || (s.k === "f" ? "comida" : "portada");
+const FALLBACK = { coronari:"coronari", sanluigi:"sanluigi", ignazio:"ignazio", margutta:"margutta", tiendas1:"spagna", palatino:"palatino", campidoglio:"campidoglio", vincoli:"vincoli", monti:"monti", coliseonoche:"coliseo", gianicolo:"gianicolo", acquapaola:"acquapaola", smtrastevere:"trastevere", trilussa:"trilussa", sabina:"aranci", aranci:"aranci", circo:"palatino", bocca:"bocca", gueto:"gueto", argentina:"panteon", despedida:"panteon", popolo:"popolo", pincio:"pincio", popolochiesa:"popolo" };
+const imgOf = s => FALLBACK[s.id] || s.img || (s.k === "f" ? "comida" : "portada");
 const MINI_ICON = { m: '<svg viewBox="0 0 24 24"><path d="M12 3v18M8 7l4-4 4 4"/></svg>', r: '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20H3z"/></svg>' };
 function isNowStop(s, d, st) { return st && st.mode === "trip" && st.day.id === d.id && st.cur && st.cur.id === s.id && st.started; }
 function stopCard(s, d, st) {
@@ -124,7 +124,7 @@ function stopCard(s, d, st) {
   return `<div class="sc ${isDone ? "done" : ""}" data-open="${esc(s.id)}" role="button" tabindex="0">
     <img class="bg" src="${IMG(imgOf(s))}" alt="" loading="lazy">
     <div class="tx"><div class="tm2">${esc(s.t)}${s.k === "f" ? ' · <span class="fd">Comer</span>' : ""}${isNow ? " <em>Ahora</em>" : ""}${s.mine ? " · Vuestra" : ""}</div>
-    <div class="name">${esc(s.n)}</div><div class="sub">${esc(s.s || "")}${s.w ? " · " + esc(s.w) : ""}</div></div>
+    <div class="name">${esc(s.n)}</div><div class="sub">${esc(s.s || "")}</div></div>
     <button class="chk ${isDone ? "on" : ""}" data-done="${esc(s.id)}" aria-label="Marcar como hecho">${I.check}</button></div>`;
 }
 function timeline(list, d, st) {
@@ -146,61 +146,71 @@ function dayRouteUrl(d) {
 }
 
 function renderHoy() {
-  setTab("hoy");
   const st = tripState();
-  const d = st.mode === "trip" ? st.day : DAYS[0];
-  let top = "";
-  if (st.mode === "before") {
-    top = `<div class="now"><div class="kick">Cuenta atrás</div><div class="count"><b>${st.days}</b><h2 style="margin-bottom:6px">${st.days === 1 ? "día" : "días"} para Roma</h2></div>
-      <p style="margin-top:8px;color:rgba(255,255,255,.75)">Jueves 7 de enero · vuelo a las 07:15 desde Barcelona.</p>
-      <div class="btns two"><a class="btn acc" href="#d1">Ver el día 1</a><a class="btn" href="#check">Antes de salir</a></div></div>`;
-  } else if (st.mode === "trip") {
-    const c = st.cur, n = st.next;
-    top = `<div class="now"><div class="kick">${st.started ? "Ahora" : "Primera parada"} · ${esc(c.t)}</div><h2 style="margin-top:6px">${esc(c.n)}</h2><p class="sub" style="color:rgba(255,255,255,.7)">${esc(c.s || "")}</p>
-      <div class="btns"><a class="btn acc" href="${mapsGo(c.q || c.n + " Roma")}" target="_blank" rel="noopener">${I.go}Ir</a><button class="btn" data-open="${esc(c.id)}">${I.list}Ficha</button><button class="btn" data-speak="${esc(c.id)}">${I.play}Oír</button></div>
-      ${n ? `<div class="nx">Después · <b style="color:#fff">${esc(n.t)} ${esc(n.n)}</b>${n.w ? " · " + esc(n.w) : ""}</div>` : ""}</div>`;
-  } else {
-    top = `<div class="now"><div class="kick">Grazie, Roma</div><h2 style="margin-top:6px">Ya estáis de vuelta</h2><p style="margin-top:8px;color:rgba(255,255,255,.75)">Vuestras fotos siguen guardadas en cada parada.</p></div>`;
-  }
-  const doneN = RETOS.filter((_, i) => retos.has(i)).length;
-  const upcoming = st.mode === "trip" ? st.list.slice(st.list.indexOf(st.cur) + 1).filter(s => s.k !== "m").slice(0, 3) : stopsOf(d).filter(s => s.k === "v").slice(0, 3);
+  if (st.mode === "trip") { renderDias(st.day.id, true); setTab("hoy"); return; }
+  setTab("hoy");
+  const doneN = [...retos].length, chkN = [...checks].length;
+  const top = st.mode === "before"
+    ? `<div class="now"><div class="kick">Cuenta atrás</div><div class="count"><b>${st.days}</b><h2 style="margin-bottom:6px">${st.days === 1 ? "día" : "días"} para Roma</h2></div>
+       <p style="margin-top:8px;color:rgba(255,255,255,.75)">Jueves 7 de enero · vuelo a las 07:15 desde Barcelona.</p></div>`
+    : `<div class="now"><div class="kick">Grazie, Roma</div><h2 style="margin-top:6px">Ya estáis de vuelta</h2></div>`;
   view.innerHTML = `
   <header class="hero"><img src="${IMG("portada")}" alt="Tejados y cúpulas de Roma"><div class="in"><div class="kick">7–10 de enero de 2027</div><h1>Nuestra Roma</h1>
     <div class="meta"><span class="pill">${I.clock}4 días</span><span class="pill">${I.pin}Prati · Vaticano</span></div></div></header>
   <div class="wrap" style="margin-top:18px">${top}
-    <div class="sec"><h2>${st.mode === "trip" ? "Lo siguiente" : "Para empezar"}</h2><a href="#${d.id}">Ver el día</a></div>
-    ${timeline(upcoming, d, st)}
+    <div class="sec"><h2>Los 4 días</h2></div>
+    <div class="dlist">${DAYS.map((d, i) => `<a class="dl" href="#${d.id}"><span class="dn"><small>${d.short}</small><b>${d.num}</b></span><span><b>${esc(d.title)}</b><small>Día ${i + 1} · ${stopsOf(d).filter(s => s.k === "v").length} visitas · ${esc(d.km)}</small></span>${I.chev}</a>`).join("")}</div>
     <div class="sec"><h2>Atajos</h2></div>
     <div class="tiles">
       <a class="tile" href="#entradas">${I.ticket}<b>Entradas y reservas</b><small>Coliseo, Vaticano, vuelos</small></a>
-      <a class="tile" href="#comer">${I.fork}<b>Dónde comer</b><small>Opciones por zona</small></a>
+      <a class="tile" href="#comer">${I.fork}<b>Dónde comer</b><small>Desayunos, comidas y cenas</small></a>
+      <a class="tile" href="#check">${I.list}<b>Antes de salir</b><small>${chkN} de ${CHECKLIST.length} hechos</small><div class="bar"><i style="width:${chkN / CHECKLIST.length * 100}%"></i></div></a>
       <a class="tile" href="#retos">${I.heart}<b>Retos de pareja</b><small>${doneN} de ${RETOS.length}</small><div class="bar"><i style="width:${doneN / RETOS.length * 100}%"></i></div></a>
-      <a class="tile" href="#italiano">${I.chat}<b>Italiano básico</b><small>Con audio</small></a>
+      <a class="tile" href="#italiano">${I.chat}<b>Italiano básico</b><small>20 frases con audio</small></a>
+      <a class="tile" href="#fotos">${I.cam}<b>Fotos de pareja</b><small>Dónde y a qué hora</small></a>
     </div>
     <p class="foot">Funciona sin conexión · lo que marquéis se guarda en este móvil</p>
   </div>`;
 }
-
-function renderDias(id) {
+const PLAIN = true;
+function legHTML(txt, icon) { return `<div class="leg">${icon}<span>${txt}</span></div>`; }
+function dayFlow(d, st) {
+  const list = stopsOf(d); let out = "", pending = [];
+  const isLeg = s => s.k === "m" || s.k === "r";
+  list.forEach((s, i) => {
+    if (isLeg(s)) { pending.push(s); return; }
+    if (out) {
+      if (pending.length) pending.forEach(p => out += legHTML(`<b>${esc(p.n)}</b>${p.s ? " · " + esc(p.s) : ""}${p.w ? " · " + esc(p.w) : ""}`, p.k === "r" ? '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20H3z"/></svg>' : (/fiumicino|aeropuerto/i.test(p.n) ? '<svg viewBox="0 0 24 24"><path d="M10 13 3 11V9l7 1V5a2 2 0 0 1 4 0v5l7-1v2l-7 2v5l2 2v1l-4-1-4 1v-1l2-2z"/></svg>' : /metro|bus|taxi/i.test(p.n + p.s) ? '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M8 21l2-4M16 21l-2-4"/></svg>' : I.walk)));
+      else legHTML("", "");
+      if (!pending.length && s.w) { const w = s.w.charAt(0).toUpperCase() + s.w.slice(1); out += legHTML(esc(w), /taxi|metro|bus/i.test(w) ? '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M8 21l2-4M16 21l-2-4"/></svg>' : I.walk); }
+    } else pending.forEach(p => out += legHTML(`<b>${esc(p.t)} ${esc(p.n)}</b>${p.s ? " · " + esc(p.s) : ""}`, I.walk));
+    pending = [];
+    out += PLAIN ? plainCard(s, d, st) : `<div class="fl">${stopCard(s, d, st)}</div>`;
+  });
+  pending.forEach(p => out += legHTML(`<b>${esc(p.t)} ${esc(p.n)}</b>${p.s ? " · " + esc(p.s) : ""}${p.w ? " · " + esc(p.w) : ""}`, I.walk));
+  return `<div class="flow">${out}</div>`;
+}
+function plainCard(s, d, st) {
+  const isDone = done.has(s.id), isNow = isNowStop(s, d, st);
+  return `<div class="fl"><div class="pc ${s.k === "f" ? "food" : ""} ${isDone ? "done" : ""} ${isNow ? "cur" : ""}" data-open="${esc(s.id)}" role="button" tabindex="0">
+    <div class="pt">${esc(s.t)}</div>
+    <div class="px">${s.k === "f" ? '<div class="pk">Comer</div>' : ""}<div class="name">${esc(s.n)}</div><div class="sub">${esc(s.s || "")}</div></div>
+    <button class="chk ${isDone ? "on" : ""}" data-done="${esc(s.id)}" aria-label="Marcar como hecho">${I.check}</button></div></div>`;
+}
+function renderDias(id, fromHoy) {
   setTab("dias");
   const st = tripState();
   const d = DAYS.find(x => x.id === id) || (st.mode === "trip" ? st.day : DAYS[0]);
-  const list = stopsOf(d);
-  const hid = d.stops.filter(s => hidden.has(s.id));
-  const vis = list.filter(s => s.k === "v").length;
   view.innerHTML = `
-  <header class="hero"><img src="${IMG(d.img)}" alt=""><div class="in"><div class="kick">${esc(d.short)} ${d.num} de enero · Día ${DAYS.indexOf(d) + 1}</div><h1>${esc(d.title)}</h1>
-    <div class="meta"><span class="pill">${I.walk}${esc(d.km)}</span><span class="pill">${I.sun}Atardecer ${esc(d.sunset)}</span><span class="pill">${I.pin}${vis} visitas</span></div></div></header>
-  <nav class="days">${DAYS.map(x => `<a href="#${x.id}" class="${x.id === d.id ? "on" : ""}"><small>${x.short}</small><b>${x.num}</b></a>`).join("")}</nav>
+  <nav class="days top">${DAYS.map(x => `<a href="#${x.id}" class="${x.id === d.id ? "on" : ""}"><small>${x.short}</small><b>${x.num}</b></a>`).join("")}</nav>
   <div class="wrap">
-    <p class="mute" style="margin:12px 0 16px">${esc(d.lead)}</p>
-    <div class="sec" style="margin-top:6px"><h3>Recorrido del día</h3><a href="${dayRouteUrl(d)}" target="_blank" rel="noopener">Ruta en Maps</a></div>
-    ${routeStrip(d, st)}
-    <div class="sec"><h2>Plan</h2><span class="when">${list.length} paradas</span></div>
-    ${timeline(list, d, st)}
-    ${hid.length ? `<div class="restore">${hid.length} quitada${hid.length > 1 ? "s" : ""} del plan: ${hid.map(s => `<button data-unhide="${esc(s.id)}">${esc(s.n)}</button>`).join("")}</div>` : ""}
-    <button class="btn line full" style="margin-top:16px" data-addstop="${d.id}">${I.plus}Añadir una parada</button>
-    <p class="foot">Toca una parada para ver su ficha y la audioguía</p>
+    <div class="dhead"><div><div class="kick">Día ${DAYS.indexOf(d) + 1} · ${esc(d.short)} ${d.num} de enero</div><h1 style="margin-top:4px">${esc(d.title)}</h1>
+      <div class="chips" style="margin:10px 0 0"><span class="pill">${I.walk}${esc(d.km)}</span><span class="pill">${I.sun}Atardecer ${esc(d.sunset)}</span></div></div></div>
+    ${st.mode === "trip" && st.day.id === d.id && st.cur ? `<div class="now" style="margin-top:14px"><div class="kick">${st.started ? "Ahora" : "Primera parada"} · ${esc(st.cur.t)}</div><h2 style="margin-top:4px">${esc(st.cur.n)}</h2>
+      <div class="btns"><a class="btn acc" href="${mapsGo(st.cur.q || st.cur.n + " Roma")}" target="_blank" rel="noopener">${I.go}Ir</a><button class="btn" data-open="${esc(st.cur.id)}">${I.list}Ficha</button><button class="btn" data-speak="${esc(st.cur.id)}">${I.play}Oír</button></div>
+      ${st.next ? `<div class="nx">Después · <b style="color:#fff">${esc(st.next.t)} ${esc(st.next.n)}</b></div>` : ""}</div>` : ""}
+    <a class="btn line full" style="margin:14px 0 18px" href="${dayRouteUrl(d)}" target="_blank" rel="noopener">${I.map}Ver la ruta del día en Google Maps</a>
+    ${dayFlow(d, st)}
   </div>`;
 }
 
@@ -212,7 +222,7 @@ async function openStop(id) {
   const chips = [s.price && `<span class="pill acc">${esc(s.price)}</span>`, s.dur && `<span class="pill">${I.clock}${esc(s.dur)}</span>`, s.hours && `<span class="pill">${esc(s.hours)}</span>`, s.w && `<span class="pill">${I.walk}${esc(s.w)}</span>`].filter(Boolean).join("");
   const tk = s.ticket && TICKETS.find(t => t.id === s.ticket);
   sheetOpen(`
-    <div class="hero"><img src="${IMG(imgOf(s))}" alt="" ${hasHero ? "" : 'style="filter:blur(2px)"'}><div class="in"><div class="kick">${esc(d.short)} ${d.num} · ${esc(s.t)}${s.mine ? " · Vuestra" : ""}</div><h1>${esc(s.n)}</h1>${s.s ? `<p style="margin-top:4px;opacity:.85;font-size:13.5px">${esc(s.s)}</p>` : ""}</div></div>
+    <div class="hero"><img src="${IMG(imgOf(s))}" alt=""><div class="in"><div class="kick">${esc(d.short)} ${d.num} · ${esc(s.t)}${s.mine ? " · Vuestra" : ""}</div><h1>${esc(s.n)}</h1>${s.s ? `<p style="margin-top:4px;opacity:.85;font-size:13.5px">${esc(s.s)}</p>` : ""}</div></div>
     <button class="topbtn l" data-close aria-label="Volver">${I.back}</button>
     <div class="body">
       ${chips ? `<div class="chips" style="margin-top:0">${chips}</div>` : ""}
@@ -441,6 +451,12 @@ document.addEventListener("change", async e => {
   try { for (const f of inp.files) await DB.add(key, await shrink(f)); await refreshGal(key); toast("Foto guardada en este móvil"); }
   catch { toast("No se ha podido guardar la foto"); }
 });
+
+/* ---------- sin zoom ---------- */
+["gesturestart", "gesturechange"].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+let lastTap = 0;
+document.addEventListener("touchend", e => { const n = Date.now(); if (n - lastTap < 300 && !e.target.closest("input,textarea")) e.preventDefault(); lastTap = n; }, { passive: false });
 
 /* ---------- router ---------- */
 function route() {
