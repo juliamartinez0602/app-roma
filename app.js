@@ -285,7 +285,7 @@ async function renderEntradas() {
 
 function renderMas() {
   setTab("mas");
-  const items = [["retos", I.heart, "Retos de pareja", `${[...retos].length} de ${RETOS.length} conseguidos`], ["fotos", I.cam, "Fotos de pareja", "Los mejores sitios y a qué hora"], ["italiano", I.chat, "Italiano básico", "20 frases con audio"], ["trucos", I.bulb, "Trucos romanos", "Coperto, café, nasoni, transporte"], ["check", I.list, "Antes de salir", `${[...checks].length} de ${CHECKLIST.length} hechos`], ["tiempo", I.cloud, "El tiempo", "Previsión para Roma"], ["sos", I.sos, "Emergencias", "112 y datos útiles"]];
+  const items = [["retos", I.heart, "Retos de pareja", `${[...retos].length} de ${RETOS.length} conseguidos`], ["fotos", I.cam, "Fotos de pareja", "Los mejores sitios y a qué hora"], ["italiano", I.chat, "Italiano básico", "20 frases con audio"], ["trucos", I.bulb, "Trucos romanos", "Coperto, café, nasoni, transporte"], ["check", I.list, "Antes de salir", `${[...checks].length} de ${CHECKLIST.length} hechos`], ["tiempo", I.cloud, "El tiempo", "Previsión para Roma"], ["sos", I.sos, "Emergencias", "112 y datos útiles"], ["audio", I.play, "Probar audio", "Si la audioguía no suena"]];
   view.innerHTML = `<div class="wrap" style="padding-top:calc(24px + var(--top))"><div class="kick">Roma 2027</div><h1 style="margin:6px 0 10px">Más</h1>
     <div class="menu">${items.map(([h, ic, t, s]) => `<a href="#${h}"><span class="ico">${ic}</span><span><b>${t}</b><small>${s}</small></span>${I.chev}</a>`).join("")}</div>
     <p class="foot">Hecha para nosotros dos · funciona sin conexión</p></div>`;
@@ -363,27 +363,43 @@ function pickVoice(lang) {
   const vs = speechSynthesis.getVoices(), l2 = lang.slice(0, 2);
   return vs.find(v => v.lang.replace("_", "-") === lang && v.localService) || vs.find(v => v.lang.replace("_", "-") === lang) || vs.find(v => v.lang.slice(0, 2) === l2);
 }
+let lastErr = "";
 function speak(text, lang, btn) {
   if (!("speechSynthesis" in window)) return toast("Este móvil no permite leer en voz alta");
   const same = speaking && speaking === btn;
-  const busy = speechSynthesis.speaking || speechSynthesis.pending;
-  if (busy || speaking) stopSpeak();
+  const wasBusy = speechSynthesis.speaking;
+  if (wasBusy || speaking) stopSpeak();
   if (same) return;
-  // Trocear en frases: Chrome corta los textos largos a los ~15 s
   const parts = (text.match(/[^.!?:]+[.!?:]*/g) || [text]).map(x => x.trim()).filter(Boolean);
   const chunks = []; let cur = "";
   for (const p of parts) { if ((cur + " " + p).length > 180 && cur) { chunks.push(cur); cur = p; } else cur = cur ? cur + " " + p : p; }
   if (cur) chunks.push(cur);
-  const v = pickVoice(lang);
-  chunks.forEach((c, i) => {
-    const u = new SpeechSynthesisUtterance(c);
-    u.lang = lang; if (v) u.voice = v; u.rate = lang.startsWith("it") ? .9 : 1; u.volume = 1;
-    if (i === chunks.length - 1) u.onend = () => { if (speaking === btn) stopSpeak(); };
-    u.onerror = () => {};
-    speechSynthesis.speak(u);
-  });
-  try { speechSynthesis.resume(); } catch {}
+  const go = () => {
+    const v = pickVoice(lang);
+    chunks.forEach((c, i) => {
+      const u = new SpeechSynthesisUtterance(c);
+      u.lang = lang; if (v) u.voice = v; u.rate = lang.startsWith("it") ? .9 : 1; u.volume = 1;
+      if (i === chunks.length - 1) u.onend = () => { if (speaking === btn) stopSpeak(); };
+      u.onerror = e => { lastErr = e.error || "error"; };
+      speechSynthesis.speak(u);
+    });
+  };
+  // En iPhone, hablar justo después de cancelar se pierde: esperamos un momento
+  if (wasBusy) setTimeout(go, 200); else go();
   if (btn && btn.dataset.speak) { speaking = btn; setBtn(btn, true); }
+}
+function renderAudio() {
+  setTab("mas");
+  const ok = "speechSynthesis" in window;
+  const vs = ok ? speechSynthesis.getVoices() : [];
+  const es = vs.filter(v => v.lang.slice(0, 2) === "es"), it = vs.filter(v => v.lang.slice(0, 2) === "it");
+  page("Probar audio", "Comprobación", `<div class="tk"><dl>
+    <div><dt>Lectura en voz alta</dt><dd>${ok ? "Disponible" : "No disponible en este navegador"}</dd></div>
+    <div><dt>Voces en el móvil</dt><dd>${vs.length} en total · ${es.length} en español · ${it.length} en italiano</dd></div>
+    <div><dt>Voz española que se usará</dt><dd>${esc((ok && pickVoice("es-ES") || {}).name || "Ninguna (usa la de por defecto)")}</dd></div>
+    <div><dt>Último error</dt><dd id="aerr">${esc(lastErr || "Ninguno")}</dd></div></dl>
+    <div class="btns two"><button class="btn acc" data-atest="es">${I.play}Probar español</button><button class="btn" data-atest="it">${I.play}Probar italiano</button></div></div>
+    <p class="mute" style="font-size:13px">Si no suena nada: quita el modo silencio, sube el volumen y revisa en Ajustes → Accesibilidad → Contenido leído → Voces que haya una voz en español descargada. Después vuelve a esta pantalla.</p>`);
 }
 const stopText = s => [s.n + ".", s.que, s.ver && s.ver.length ? (s.k === "v" ? "Qué mirar: " : "") + s.ver.join(". ") : "", s.foto ? "Foto de pareja: " + s.foto : "", s.tip ? "Consejo: " + s.tip : ""].filter(Boolean).join(" ");
 
@@ -430,6 +446,7 @@ document.addEventListener("click", async e => {
   if ((b = el("[data-open]"))) { e.preventDefault(); openStop(b.dataset.open); return; }
   if ((b = el("[data-close]"))) { e.preventDefault(); const h = b.getAttribute("href"); sheetClose(); if (h) setTimeout(() => location.hash = h, 50); return; }
   if ((b = el("[data-speak]"))) { const f = findStop(b.dataset.speak); if (f) speak(stopText(f.s), "es-ES", b); return; }
+  if ((b = el("[data-atest]"))) { lastErr = ""; speak(b.dataset.atest === "es" ? "Hola, esto es la audioguía de Roma." : "Ciao, benvenuti a Roma.", b.dataset.atest === "es" ? "es-ES" : "it-IT"); setTimeout(() => { const e = document.getElementById("aerr"); if (e) e.textContent = lastErr || "Ninguno"; }, 2500); return; }
   if ((b = el("[data-it]"))) { speak(ITALIANO[+b.dataset.it][1], "it-IT", b); return; }
   if ((b = el("[data-hide]"))) { const id = b.dataset.hide; hidden.add(id); saveHidden(); sheetClose(); toast("Quitada del plan", () => { hidden.delete(id); saveHidden(); route(); }); return; }
   if ((b = el("[data-unhide]"))) { hidden.delete(b.dataset.unhide); saveHidden(); route(); return; }
@@ -463,7 +480,7 @@ function route() {
   urls.splice(0).forEach(u => URL.revokeObjectURL(u));
   const h = (location.hash || "#hoy").slice(1);
   if (/^d[1-4]$/.test(h)) renderDias(h);
-  else ({ hoy: renderHoy, dias: () => renderDias(), comer: renderComer, entradas: renderEntradas, mas: renderMas, retos: renderRetos, fotos: renderFotos, italiano: renderItaliano, trucos: renderTrucos, check: renderCheck, tiempo: renderTiempo, sos: renderSos }[h] || renderHoy)();
+  else ({ hoy: renderHoy, dias: () => renderDias(), comer: renderComer, entradas: renderEntradas, mas: renderMas, retos: renderRetos, fotos: renderFotos, italiano: renderItaliano, trucos: renderTrucos, check: renderCheck, tiempo: renderTiempo, sos: renderSos, audio: renderAudio }[h] || renderHoy)();
   if (!/^d[1-4]$/.test(h) || !sheet.hidden) window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", () => { if (sheet.hidden) { route(); window.scrollTo(0, 0); } });
