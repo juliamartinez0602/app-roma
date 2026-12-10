@@ -271,21 +271,52 @@ function renderComer() {
   }).join("")}<p class="foot">Reservad la cena del sábado en Trastevere y la comida del domingo en el Gueto</p></div>`;
 }
 
+let tstat = store.get("tstat", {}), tix = store.get("tix", []);
+const STATES = ["Pendiente", "Comprada", "Reservada"];
+const isOk = st => st !== "Pendiente";
+async function ticketCard(t, mine) {
+  const st = tstat[t.id] || t.status;
+  return `<div class="tk">
+    <div class="top"><div><div class="kick">${esc(t.when || "")}</div><h3 style="margin-top:4px">${esc(t.n)}</h3></div>
+      <button class="stat ${isOk(st) ? "ok" : "pend"}" data-stat="${esc(t.id)}" aria-label="Cambiar estado">${isOk(st) ? I.check : I.clock}${esc(st)}</button></div>
+    ${t.what || t.where ? `<dl>${t.what ? `<div><dt>Qué es</dt><dd>${esc(t.what)}</dd></div>` : ""}${t.where ? `<div><dt>Dónde y cuándo</dt><dd>${esc(t.where)}</dd></div>` : ""}</dl>` : '<div style="height:12px"></div>'}
+    ${t.q ? `<div class="btns two" style="margin-bottom:12px"><a class="btn" href="${mapsGo(t.q)}" target="_blank" rel="noopener">${I.go}Cómo llegar</a>${t.day ? `<a class="btn" href="#${t.day}">${I.list}Ver el día</a>` : `<a class="btn" href="${mapsSearch(t.q)}" target="_blank" rel="noopener">${I.pin}Mapa</a>`}</div>` : ""}
+    ${await galleryHTML("ticket:" + t.id, "Subir entrada")}
+    ${mine ? `<button class="tdel" data-tdel="${esc(t.id)}">Borrar esta reserva</button>` : ""}</div>`;
+}
 async function renderEntradas() {
   setTab("entradas");
-  const cards = await Promise.all(TICKETS.map(async t => `<div class="tk">
-    <div class="top"><div><div class="kick">${esc(t.when)}</div><h3 style="margin-top:4px">${esc(t.n)}</h3></div><span class="pill ${t.status === "Pendiente" ? "acc" : "ok"}">${esc(t.status)}</span></div>
-    <dl><div><dt>Qué es</dt><dd>${esc(t.what)}</dd></div><div><dt>Dónde y cuándo</dt><dd>${esc(t.where)}</dd></div></dl>
-    <div class="btns two" style="margin-bottom:12px"><a class="btn" href="${mapsGo(t.q)}" target="_blank" rel="noopener">${I.go}Cómo llegar</a>${t.day ? `<a class="btn" href="#${t.day}">${I.list}Ver el día</a>` : `<a class="btn" href="${mapsSearch(t.q)}" target="_blank" rel="noopener">${I.pin}Mapa</a>`}</div>
-    ${await galleryHTML("ticket:" + t.id, "Subir entrada")}</div>`));
+  const all = TICKETS.map(t => [t, false]).concat(tix.map(t => [t, true]));
+  const cards = await Promise.all(all.map(([t, m]) => ticketCard(t, m)));
+  const pend = all.filter(([t]) => !isOk(tstat[t.id] || t.status)).length;
   view.innerHTML = `<div class="wrap" style="padding-top:calc(24px + var(--top))"><div class="kick">Todo a mano</div><h1 style="margin:6px 0 8px">Entradas y reservas</h1>
-    <p class="mute" style="margin-bottom:18px">Subid aquí la foto o captura de cada entrada para tenerla lista en la cola. Se guarda solo en este móvil.</p>${cards.join("")}
+    <p class="mute" style="margin-bottom:6px">${pend ? `${pend} pendiente${pend > 1 ? "s" : ""}. ` : "Todo comprado y reservado. "}Toca la etiqueta de cada una para cambiar su estado.</p>
+    <button class="addlink" data-addtix>${I.plus}Añadir entrada o reserva</button>
+    ${cards.join("")}
     <div class="tk"><div class="kick">Alojamiento</div><h3 style="margin:4px 0 10px">Tarjeta para el taxista</h3><p class="it">Via Giovanni Vitelleschi 42</p><p class="mute">00193 Roma · Prati, vicino al Vaticano</p></div></div>`;
+}
+function openAddTix() {
+  sheetOpen(`<div class="nohero"></div><button class="topbtn l" data-close aria-label="Volver">${I.back}</button>
+  <div class="body"><div class="kick">Entradas y reservas</div><h1 style="margin:6px 0 16px">Añadir entrada o reserva</h1>
+  <form class="form" id="tixf">
+  <label>Qué es<input name="n" required maxlength="60" placeholder="Por ejemplo, cena en Roma Sparita"></label>
+  <label>Cuándo<input name="when" maxlength="40" placeholder="Por ejemplo, sábado 9 · 20:00"></label>
+  <label>Notas<input name="what" maxlength="120" placeholder="Opcional: para cuántos, a nombre de…"></label>
+  <label>Dirección o sitio para Google Maps<input name="q" maxlength="100" placeholder="Opcional"></label>
+  <label>Estado<span class="seg">${STATES.map((x, i) => `<label><input type="radio" name="st" value="${x}" ${i === 0 ? "checked" : ""}><span>${x}</span></label>`).join("")}</span></label>
+  <button class="btn acc full" type="submit">${I.plus}Añadir</button></form></div>`);
+  $("#tixf").addEventListener("submit", e => {
+    e.preventDefault();
+    const f = new FormData(e.target), n = String(f.get("n")).trim(); if (!n) return;
+    const q = String(f.get("q") || "").trim();
+    tix.push({ id: "t" + Date.now(), n, when: String(f.get("when") || "").trim(), what: String(f.get("what") || "").trim(), q: q ? q + (/roma/i.test(q) ? "" : ", Roma") : "", status: String(f.get("st") || "Pendiente") });
+    store.set("tix", tix); sheetClose(); toast("Añadida a entradas y reservas");
+  });
 }
 
 function renderMas() {
   setTab("mas");
-  const items = [["retos", I.heart, "Retos de pareja", `${[...retos].length} de ${RETOS.length} conseguidos`], ["fotos", I.cam, "Fotos de pareja", "Los mejores sitios y a qué hora"], ["italiano", I.chat, "Italiano básico", "20 frases con audio"], ["trucos", I.bulb, "Trucos romanos", "Coperto, café, nasoni, transporte"], ["check", I.list, "Antes de salir", `${[...checks].length} de ${CHECKLIST.length} hechos`], ["tiempo", I.cloud, "El tiempo", "Previsión para Roma"], ["sos", I.sos, "Emergencias", "112 y datos útiles"], ["audio", I.play, "Probar audio", "Si la audioguía no suena"]];
+  const items = [["retos", I.heart, "Retos de pareja", `${[...retos].length} de ${RETOS.length} conseguidos`], ["fotos", I.cam, "Fotos de pareja", "Los mejores sitios y a qué hora"], ["italiano", I.chat, "Italiano básico", "20 frases con audio"], ["trucos", I.bulb, "Trucos romanos", "Coperto, café, nasoni, transporte"], ["check", I.list, "Antes de salir", `${[...checks].length} de ${CHECKLIST.length} hechos`], ["tiempo", I.cloud, "El tiempo", "Previsión para Roma"], ["sos", I.sos, "Emergencias", "112 y datos útiles"]];
   view.innerHTML = `<div class="wrap" style="padding-top:calc(24px + var(--top))"><div class="kick">Roma 2027</div><h1 style="margin:6px 0 10px">Más</h1>
     <div class="menu">${items.map(([h, ic, t, s]) => `<a href="#${h}"><span class="ico">${ic}</span><span><b>${t}</b><small>${s}</small></span>${I.chev}</a>`).join("")}</div>
     <p class="foot">Hecha para nosotros dos · funciona sin conexión</p></div>`;
@@ -388,19 +419,6 @@ function speak(text, lang, btn) {
   if (wasBusy) setTimeout(go, 200); else go();
   if (btn && btn.dataset.speak) { speaking = btn; setBtn(btn, true); }
 }
-function renderAudio() {
-  setTab("mas");
-  const ok = "speechSynthesis" in window;
-  const vs = ok ? speechSynthesis.getVoices() : [];
-  const es = vs.filter(v => v.lang.slice(0, 2) === "es"), it = vs.filter(v => v.lang.slice(0, 2) === "it");
-  page("Probar audio", "Comprobación", `<div class="tk"><dl>
-    <div><dt>Lectura en voz alta</dt><dd>${ok ? "Disponible" : "No disponible en este navegador"}</dd></div>
-    <div><dt>Voces en el móvil</dt><dd>${vs.length} en total · ${es.length} en español · ${it.length} en italiano</dd></div>
-    <div><dt>Voz española que se usará</dt><dd>${esc((ok && pickVoice("es-ES") || {}).name || "Ninguna (usa la de por defecto)")}</dd></div>
-    <div><dt>Último error</dt><dd id="aerr">${esc(lastErr || "Ninguno")}</dd></div></dl>
-    <div class="btns two"><button class="btn acc" data-atest="es">${I.play}Probar español</button><button class="btn" data-atest="it">${I.play}Probar italiano</button></div></div>
-    <p class="mute" style="font-size:13px">Si no suena nada: quita el modo silencio, sube el volumen y revisa en Ajustes → Accesibilidad → Contenido leído → Voces que haya una voz en español descargada. Después vuelve a esta pantalla.</p>`);
-}
 const stopText = s => [s.n + ".", s.que, s.ver && s.ver.length ? (s.k === "v" ? "Qué mirar: " : "") + s.ver.join(". ") : "", s.foto ? "Foto de pareja: " + s.foto : "", s.tip ? "Consejo: " + s.tip : ""].filter(Boolean).join(" ");
 
 /* ---------- toast ---------- */
@@ -446,7 +464,14 @@ document.addEventListener("click", async e => {
   if ((b = el("[data-open]"))) { e.preventDefault(); openStop(b.dataset.open); return; }
   if ((b = el("[data-close]"))) { e.preventDefault(); const h = b.getAttribute("href"); sheetClose(); if (h) setTimeout(() => location.hash = h, 50); return; }
   if ((b = el("[data-speak]"))) { const f = findStop(b.dataset.speak); if (f) speak(stopText(f.s), "es-ES", b); return; }
-  if ((b = el("[data-atest]"))) { lastErr = ""; speak(b.dataset.atest === "es" ? "Hola, esto es la audioguía de Roma." : "Ciao, benvenuti a Roma.", b.dataset.atest === "es" ? "es-ES" : "it-IT"); setTimeout(() => { const e = document.getElementById("aerr"); if (e) e.textContent = lastErr || "Ninguno"; }, 2500); return; }
+  if ((b = el("[data-stat]"))) {
+    const id = b.dataset.stat, t = TICKETS.find(x => x.id === id) || tix.find(x => x.id === id);
+    const cur = tstat[id] || t.status, base = STATES.includes(cur) ? cur : "Comprada";
+    const next = STATES[(STATES.indexOf(base) + 1) % STATES.length];
+    tstat[id] = next; store.set("tstat", tstat); renderEntradas(); toast(t.n + ": " + next.toLowerCase()); return;
+  }
+  if ((b = el("[data-addtix]"))) { openAddTix(); return; }
+  if ((b = el("[data-tdel]"))) { const id = b.dataset.tdel, old = tix; tix = tix.filter(x => x.id !== id); store.set("tix", tix); renderEntradas(); toast("Reserva borrada", () => { tix = old; store.set("tix", tix); renderEntradas(); }); return; }
   if ((b = el("[data-it]"))) { speak(ITALIANO[+b.dataset.it][1], "it-IT", b); return; }
   if ((b = el("[data-hide]"))) { const id = b.dataset.hide; hidden.add(id); saveHidden(); sheetClose(); toast("Quitada del plan", () => { hidden.delete(id); saveHidden(); route(); }); return; }
   if ((b = el("[data-unhide]"))) { hidden.delete(b.dataset.unhide); saveHidden(); route(); return; }
@@ -480,7 +505,7 @@ function route() {
   urls.splice(0).forEach(u => URL.revokeObjectURL(u));
   const h = (location.hash || "#hoy").slice(1);
   if (/^d[1-4]$/.test(h)) renderDias(h);
-  else ({ hoy: renderHoy, dias: () => renderDias(), comer: renderComer, entradas: renderEntradas, mas: renderMas, retos: renderRetos, fotos: renderFotos, italiano: renderItaliano, trucos: renderTrucos, check: renderCheck, tiempo: renderTiempo, sos: renderSos, audio: renderAudio }[h] || renderHoy)();
+  else ({ hoy: renderHoy, dias: () => renderDias(), comer: renderComer, entradas: renderEntradas, mas: renderMas, retos: renderRetos, fotos: renderFotos, italiano: renderItaliano, trucos: renderTrucos, check: renderCheck, tiempo: renderTiempo, sos: renderSos }[h] || renderHoy)();
   if (!/^d[1-4]$/.test(h) || !sheet.hidden) window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", () => { if (sheet.hidden) { route(); window.scrollTo(0, 0); } });

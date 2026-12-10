@@ -283,3 +283,17 @@ body.gris .tk,body.gris .meal{background:#fff;border-color:#fff;box-shadow:0 1px
 body.gris .tk .btn{background:var(--soft)}
 body.gris .tk .add{border-color:#e3ded9}
 body.gris .tk .pill.ok{background:var(--ok-soft)}body.gris .tk .pill.acc{background:var(--acc-soft)}
+
+/* Estado de entradas */
+.stat{flex:none;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border-radius:99px;font-size:12.5px;font-weight:700}
+.stat svg{width:14px;height:14px;stroke-width:2.6}
+.stat.ok{background:var(--ok-soft);color:var(--ok)}
+.stat.pend{background:var(--acc-soft);color:var(--acc)}
+.addlink{display:inline-flex;align-items:center;gap:6px;margin:0 0 16px;padding:6px 0;font-size:13px;font-weight:600;color:var(--mute)}
+.addlink svg{width:15px;height:15px}
+.tdel{display:block;margin:12px auto 0;font-size:12px;font-weight:600;color:#a59c94}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg label{display:block}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:flex;align-items:center;justify-content:center;height:40px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:13.5px;font-weight:600;color:var(--ink)}
+.seg input:checked + span{background:var(--ink);border-color:var(--ink);color:#fff}

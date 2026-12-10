@@ -1,4 +1,4 @@
-const V = "roma2027-v5";
+const V = "roma2027-v6";
 const FILES = ["./", "index.html", "styles.css", "app.js", "data.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "img/acquapaola.jpg","img/aranci.jpg","img/bocca.jpg","img/campidoglio.jpg","img/cerradura.jpg","img/coliseo.jpg","img/comida.jpg","img/coronari.jpg","img/foro.jpg","img/gianicolo.jpg","img/gueto.jpg","img/ignazio.jpg","img/margutta.jpg","img/monti.jpg","img/navona.jpg","img/palatino.jpg","img/panteon.jpg","img/pincio.jpg","img/popolo.jpg","img/portada.jpg","img/sanluigi.jpg","img/sanpedro.jpg","img/santangelo.jpg","img/sixtina.jpg","img/spagna.jpg","img/tiberina.jpg","img/trastevere.jpg","img/trevi.jpg","img/trilussa.jpg","img/vincoli.jpg","img/vista-coliseo.jpg"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
