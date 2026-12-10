@@ -113,16 +113,22 @@ const findStop = id => { for (const d of DAYS) for (const s of stopsOf(d)) if (s
 const view = $("#view");
 function setTab(t) { document.querySelectorAll(".tabbar a").forEach(a => a.classList.toggle("on", a.dataset.tab === t)); }
 
+const FALLBACK = { coronari:"navona", sanluigi:"panteon", ignazio:"panteon", margutta:"spagna", tiendas1:"spagna", palatino:"foro", campidoglio:"vista-coliseo", vincoli:"foro", monti:"trastevere", acquapaola:"portada", smtrastevere:"trastevere", trilussa:"trastevere", sabina:"cerradura", circo:"foro", bocca:"tiberina", gueto:"tiberina", argentina:"panteon", despedida:"panteon", popolo:"spagna", pincio:"portada", popolochiesa:"spagna" };
+const imgOf = s => s.img || FALLBACK[s.id] || (s.k === "f" ? "comida" : "portada");
+const MINI_ICON = { m: '<svg viewBox="0 0 24 24"><path d="M12 3v18M8 7l4-4 4 4"/></svg>', r: '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20H3z"/></svg>' };
+function isNowStop(s, d, st) { return st && st.mode === "trip" && st.day.id === d.id && st.cur && st.cur.id === s.id && st.started; }
 function stopCard(s, d, st) {
-  const isNow = st && st.mode === "trip" && st.day.id === d.id && st.cur && st.cur.id === s.id && st.started;
-  const isDone = done.has(s.id);
-  const chk = `<button class="chk ${isDone ? "on" : ""}" data-done="${esc(s.id)}" aria-label="Marcar como hecho">${I.check}</button>`;
-  if (s.img && s.k === "v") return `<div class="card pcard ${isDone ? "done" : ""}" data-open="${esc(s.id)}" role="button" tabindex="0">
-    <div class="ph">${isNow ? '<span class="badge now">Ahora</span>' : `<span class="badge">${esc(s.t)}</span>`}<img src="${IMG(s.img)}" alt="" loading="lazy"></div>
-    <div class="tx"><div><div class="name">${esc(s.n)}</div><div class="sub">${esc(s.s || "")}${s.w ? " · " + esc(s.w) : ""}</div></div>${chk}</div></div>`;
-  return `<div class="card row ${s.k === "m" || s.k === "r" ? "m" : ""} ${s.k === "f" ? "f" : ""} ${isDone ? "done" : ""}" data-open="${esc(s.id)}" role="button" tabindex="0">
-    <div class="tm">${esc(s.t)}${isNow ? '<div class="mine">Ahora</div>' : ""}</div>
-    <div>${s.mine ? '<div class="mine">Añadida por vosotros</div>' : ""}<div class="name">${esc(s.n)}</div><div class="sub">${esc(s.s || "")}${s.w ? " · " + esc(s.w) : ""}</div></div>${chk}</div>`;
+  const isNow = isNowStop(s, d, st), isDone = done.has(s.id);
+  if (s.k === "m" || s.k === "r")
+    return `<button class="mini-row" data-open="${esc(s.id)}"><span class="t">${esc(s.t)}</span>${s.k === "r" ? MINI_ICON.r : I.walk}<span><b>${esc(s.n)}</b>${s.s ? " · " + esc(s.s) : ""}</span></button>`;
+  return `<div class="sc ${isDone ? "done" : ""}" data-open="${esc(s.id)}" role="button" tabindex="0">
+    <img class="bg" src="${IMG(imgOf(s))}" alt="" loading="lazy">
+    <div class="tx"><div class="tm2">${esc(s.t)}${s.k === "f" ? ' · <span class="fd">Comer</span>' : ""}${isNow ? " <em>Ahora</em>" : ""}${s.mine ? " · Vuestra" : ""}</div>
+    <div class="name">${esc(s.n)}</div><div class="sub">${esc(s.s || "")}${s.w ? " · " + esc(s.w) : ""}</div></div>
+    <button class="chk ${isDone ? "on" : ""}" data-done="${esc(s.id)}" aria-label="Marcar como hecho">${I.check}</button></div>`;
+}
+function timeline(list, d, st) {
+  return `<div class="tl">${list.map(s => `<div class="tli ${s.k === "m" || s.k === "r" ? "mini" : ""} ${s.k === "f" ? "f" : ""} ${done.has(s.id) ? "isdone" : ""} ${isNowStop(s, d, st) ? "isnow" : ""}" id="s-${esc(s.id)}">${stopCard(s, d, st)}</div>`).join("")}</div>`;
 }
 
 function routeStrip(d, st) {
@@ -163,7 +169,7 @@ function renderHoy() {
     <div class="meta"><span class="pill">${I.clock}4 días</span><span class="pill">${I.pin}Prati · Vaticano</span></div></div></header>
   <div class="wrap" style="margin-top:18px">${top}
     <div class="sec"><h2>${st.mode === "trip" ? "Lo siguiente" : "Para empezar"}</h2><a href="#${d.id}">Ver el día</a></div>
-    <div class="list">${upcoming.map(s => stopCard(s, d, st)).join("")}</div>
+    ${timeline(upcoming, d, st)}
     <div class="sec"><h2>Atajos</h2></div>
     <div class="tiles">
       <a class="tile" href="#entradas">${I.ticket}<b>Entradas y reservas</b><small>Coliseo, Vaticano, vuelos</small></a>
@@ -191,7 +197,7 @@ function renderDias(id) {
     <div class="sec" style="margin-top:6px"><h3>Recorrido del día</h3><a href="${dayRouteUrl(d)}" target="_blank" rel="noopener">Ruta en Maps</a></div>
     ${routeStrip(d, st)}
     <div class="sec"><h2>Plan</h2><span class="when">${list.length} paradas</span></div>
-    <div class="list">${list.map(s => `<div id="s-${esc(s.id)}">${stopCard(s, d, st)}</div>`).join("")}</div>
+    ${timeline(list, d, st)}
     ${hid.length ? `<div class="restore">${hid.length} quitada${hid.length > 1 ? "s" : ""} del plan: ${hid.map(s => `<button data-unhide="${esc(s.id)}">${esc(s.n)}</button>`).join("")}</div>` : ""}
     <button class="btn line full" style="margin-top:16px" data-addstop="${d.id}">${I.plus}Añadir una parada</button>
     <p class="foot">Toca una parada para ver su ficha y la audioguía</p>
@@ -206,13 +212,10 @@ async function openStop(id) {
   const chips = [s.price && `<span class="pill acc">${esc(s.price)}</span>`, s.dur && `<span class="pill">${I.clock}${esc(s.dur)}</span>`, s.hours && `<span class="pill">${esc(s.hours)}</span>`, s.w && `<span class="pill">${I.walk}${esc(s.w)}</span>`].filter(Boolean).join("");
   const tk = s.ticket && TICKETS.find(t => t.id === s.ticket);
   sheetOpen(`
-    ${hasHero ? `<div class="hero"><img src="${IMG(s.img)}" alt=""></div>` : `<div class="nohero"></div>`}
+    <div class="hero"><img src="${IMG(imgOf(s))}" alt="" ${hasHero ? "" : 'style="filter:blur(2px)"'}><div class="in"><div class="kick">${esc(d.short)} ${d.num} · ${esc(s.t)}${s.mine ? " · Vuestra" : ""}</div><h1>${esc(s.n)}</h1>${s.s ? `<p style="margin-top:4px;opacity:.85;font-size:13.5px">${esc(s.s)}</p>` : ""}</div></div>
     <button class="topbtn l" data-close aria-label="Volver">${I.back}</button>
     <div class="body">
-      <div class="kick">${esc(d.short)} ${d.num} · ${esc(s.t)}${s.mine ? " · Añadida por vosotros" : ""}</div>
-      <h1 style="margin-top:6px">${esc(s.n)}</h1>
-      ${s.s ? `<p class="mute" style="margin-top:4px">${esc(s.s)}</p>` : ""}
-      <div class="chips">${chips}</div>
+      ${chips ? `<div class="chips" style="margin-top:0">${chips}</div>` : ""}
       <div class="btns">
         <a class="btn acc" href="${mapsGo(s.q || s.n + " Roma")}" target="_blank" rel="noopener">${I.go}Cómo llegar</a>
         <button class="btn" data-speak="${esc(s.id)}">${I.play}Escuchar</button>
@@ -232,14 +235,12 @@ async function openStop(id) {
 }
 
 function openFood(key, s, d) {
-  const f = FOOD[key];
+  const f = FOOD[key]; if (!f) return;
   sheetOpen(`
-    <div class="hero"><img src="${IMG("comida")}" alt=""></div>
+    <div class="hero"><img src="${IMG("comida")}" alt=""><div class="in"><div class="kick">${s ? `${esc(d.short)} ${d.num} · ${esc(s.t)}` : "Dónde comer"}</div><h1>${esc(f.title)}</h1></div></div>
     <button class="topbtn l" data-close aria-label="Volver">${I.back}</button>
     <div class="body">
-      <div class="kick">${s ? `${esc(d.short)} ${d.num} · ${esc(s.t)}` : "Dónde comer"}</div>
-      <h1 style="margin-top:6px">${esc(f.title)}</h1>
-      <div class="zone" style="margin-top:16px">${I.pin}<div><b>Zona: ${esc(f.zone)}</b><div class="sub">Si nada os convence, buscad aquí mismo.</div></div></div>
+      <div class="zone">${I.pin}<div><b>Zona: ${esc(f.zone)}</b><div class="sub">Si nada os convence, buscad aquí mismo.</div></div></div>
       <a class="btn acc full" style="margin-top:10px" href="${mapsSearch(f.zq)}" target="_blank" rel="noopener">${I.map}Buscar restaurantes en la zona</a>
       <div class="blk"><h3>Opciones</h3>${f.opts.map(o => `<div class="opt"><div><div class="t">${esc(o.t)}</div><div class="name">${esc(o.n)}</div><div class="sub">${esc(o.d)}</div></div><a class="ico" href="${mapsSearch(o.q)}" target="_blank" rel="noopener" aria-label="Abrir ${esc(o.n)} en Google Maps">${I.pin}</a></div>`).join("")}</div>
       <div class="blk note gold"><b>Truco</b><p>Evitad los sitios con fotos de los platos en la puerta o con alguien captando clientes. Una o dos calles más allá de las plazas grandes se come mejor y más barato.</p></div>
@@ -249,8 +250,10 @@ function openFood(key, s, d) {
 function renderComer() {
   setTab("comer");
   view.innerHTML = `<header class="hero" style="height:300px"><img src="${IMG("comida")}" alt=""><div class="in"><div class="kick">Comer en Roma</div><h1>Dónde comer</h1></div></header>
-  <div class="wrap" style="margin-top:18px">${DAYS.map(d => {
-    const meals = d.stops.filter(s => s.k === "f");
+  <div class="wrap" style="margin-top:18px"><div class="sec"><h2>Desayunos</h2></div>
+    ${["des", "desc"].map(k => `<button class="meal full" style="text-align:left;display:block" data-food="${k}"><div class="kick" style="color:var(--gold)">${esc(FOOD[k].zone)}</div><h3>${esc(FOOD[k].title)}</h3><div class="sub">${FOOD[k].opts.slice(0, 3).map(o => esc(o.n)).join(" · ")}</div></button>`).join("")}
+    ${DAYS.map(d => {
+    const meals = d.stops.filter(s => s.k === "f" && s.food !== "des");
     return `<div class="sec"><h2>${esc(d.short)} ${d.num}</h2><a href="#${d.id}">Ver día</a></div>${meals.map(s => {
       const f = FOOD[s.food];
       return `<button class="meal full" style="text-align:left;display:block" data-open="${esc(s.id)}"><div class="kick" style="color:var(--gold)">${esc(s.t)} · ${esc(f.zone)}</div><h3>${esc(f.title)}</h3><div class="sub">${f.opts.slice(0, 3).map(o => esc(o.n)).join(" · ")}${f.opts.length > 3 ? " y más" : ""}</div></button>`;
@@ -342,18 +345,35 @@ async function openViewer(id, key) {
 }
 
 /* ---------- speech ---------- */
-let speaking = null;
-function stopSpeak() { try { speechSynthesis.cancel(); } catch {} if (speaking) { speaking.innerHTML = I.play + "Escuchar"; speaking = null; } }
+let speaking = null, keep = null;
+const SAY = "Escuchar";
+function setBtn(btn, on) { if (!btn) return; const lbl = btn.dataset.lbl || (btn.dataset.lbl = btn.textContent.trim()); btn.innerHTML = (on ? I.stop : I.play) + (lbl ? (on ? "Parar" : lbl) : ""); }
+function stopSpeak() { clearInterval(keep); try { speechSynthesis.cancel(); } catch {} if (speaking) { setBtn(speaking, false); speaking = null; } }
+function pickVoice(lang) {
+  const vs = speechSynthesis.getVoices(), l2 = lang.slice(0, 2);
+  return vs.find(v => v.lang.replace("_", "-") === lang && v.localService) || vs.find(v => v.lang.replace("_", "-") === lang) || vs.find(v => v.lang.slice(0, 2) === l2);
+}
 function speak(text, lang, btn) {
   if (!("speechSynthesis" in window)) return toast("Este móvil no permite leer en voz alta");
-  if (speaking && speaking === btn) return stopSpeak();
-  stopSpeak();
-  const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = lang === "es-ES" ? 1 : .9;
-  const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.replace("_", "-").startsWith(lang.slice(0, 2)));
-  if (v) u.voice = v;
-  u.onend = () => { if (speaking === btn) stopSpeak(); };
-  if (btn && btn.textContent.includes("Escuchar")) { speaking = btn; btn.innerHTML = I.stop + "Parar"; }
-  speechSynthesis.speak(u);
+  const same = speaking && speaking === btn;
+  const busy = speechSynthesis.speaking || speechSynthesis.pending;
+  if (busy || speaking) stopSpeak();
+  if (same) return;
+  // Trocear en frases: Chrome corta los textos largos a los ~15 s
+  const parts = (text.match(/[^.!?:]+[.!?:]*/g) || [text]).map(x => x.trim()).filter(Boolean);
+  const chunks = []; let cur = "";
+  for (const p of parts) { if ((cur + " " + p).length > 180 && cur) { chunks.push(cur); cur = p; } else cur = cur ? cur + " " + p : p; }
+  if (cur) chunks.push(cur);
+  const v = pickVoice(lang);
+  chunks.forEach((c, i) => {
+    const u = new SpeechSynthesisUtterance(c);
+    u.lang = lang; if (v) u.voice = v; u.rate = lang.startsWith("it") ? .9 : 1; u.volume = 1;
+    if (i === chunks.length - 1) u.onend = () => { if (speaking === btn) stopSpeak(); };
+    u.onerror = () => {};
+    speechSynthesis.speak(u);
+  });
+  try { speechSynthesis.resume(); } catch {}
+  if (btn && btn.dataset.speak) { speaking = btn; setBtn(btn, true); }
 }
 const stopText = s => [s.n + ".", s.que, s.ver && s.ver.length ? (s.k === "v" ? "Qué mirar: " : "") + s.ver.join(". ") : "", s.foto ? "Foto de pareja: " + s.foto : "", s.tip ? "Consejo: " + s.tip : ""].filter(Boolean).join(" ");
 
@@ -396,10 +416,11 @@ document.addEventListener("click", async e => {
     return;
   }
   if ((b = el("[data-jump]"))) { e.preventDefault(); document.getElementById("s-" + b.dataset.jump)?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+  if ((b = el("[data-food]"))) { openFood(b.dataset.food); return; }
   if ((b = el("[data-open]"))) { e.preventDefault(); openStop(b.dataset.open); return; }
   if ((b = el("[data-close]"))) { e.preventDefault(); const h = b.getAttribute("href"); sheetClose(); if (h) setTimeout(() => location.hash = h, 50); return; }
   if ((b = el("[data-speak]"))) { const f = findStop(b.dataset.speak); if (f) speak(stopText(f.s), "es-ES", b); return; }
-  if ((b = el("[data-it]"))) { speak(ITALIANO[+b.dataset.it][1], "it-IT"); return; }
+  if ((b = el("[data-it]"))) { speak(ITALIANO[+b.dataset.it][1], "it-IT", b); return; }
   if ((b = el("[data-hide]"))) { const id = b.dataset.hide; hidden.add(id); saveHidden(); sheetClose(); toast("Quitada del plan", () => { hidden.delete(id); saveHidden(); route(); }); return; }
   if ((b = el("[data-unhide]"))) { hidden.delete(b.dataset.unhide); saveHidden(); route(); return; }
   if ((b = el("[data-delcustom]"))) { const day = b.dataset.day, id = b.dataset.delcustom; const old = custom[day]; custom[day] = (old || []).filter(c => c.id !== id); store.set("custom", custom); sheetClose(); toast("Parada borrada", () => { custom[day] = old; store.set("custom", custom); route(); }); return; }
@@ -431,8 +452,13 @@ function route() {
 }
 window.addEventListener("hashchange", () => { if (sheet.hidden) { route(); window.scrollTo(0, 0); } });
 route();
-if ("speechSynthesis" in window) speechSynthesis.getVoices();
+if ("speechSynthesis" in window) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
 
 /* ---------- offline ---------- */
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !reloaded) { reloaded = true; location.reload(); } });
+}
 }

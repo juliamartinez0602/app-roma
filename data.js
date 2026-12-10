@@ -85,6 +85,7 @@ const DAYS = [
   lead: "Foro y Palatino por la mañana, Coliseo con Ático a las 14:30 y atardecer desde el Vittoriano.",
   km: "9–10 km", sunset: "16:56",
   stops: [
+  { id:"desayuno2", t:"08:10", n:"Desayuno", s:"Prati, al lado del alojamiento", k:"f", food:"des", dur:"30 min" },
   { id:"metro2", t:"08:50", n:"Metro al Coliseo", s:"Línea A a Termini + línea B a Colosseo", k:"m", q:"Colosseo metro station, Roma", w:"40 min",
     que:"Ottaviano (10 min a pie) → línea A dirección Anagnina hasta Termini (unas 9 paradas) → cambio a la línea B dirección Laurentina → 2 paradas hasta Colosseo. Un solo billete vale para todo.",
     foto:"De paso: al salir del metro, subid a Via Nicola Salvi, la cuesta de enfrente. Desde arriba sale el Coliseo entero detrás de los dos." },
@@ -137,6 +138,7 @@ const DAYS = [
   lead: "Museos Vaticanos, Sixtina, San Pedro y su cúpula, atardecer en el Gianicolo y noche en Trastevere.",
   km: "10 km", sunset: "16:57",
   stops: [
+  { id:"desayuno3", t:"07:05", n:"Desayuno rápido", s:"Café y cornetto de pie en la barra", k:"f", food:"des", dur:"25 min" },
   { id:"enjoy", t:"07:50", n:"Punto de encuentro Vaticano", s:"Enjoy Rome · Via Germanico 8", k:"m", q:"Via Germanico 8, Roma", w:"Salir a las 07:35", ticket:"vaticano",
     que:"No vamos directos al museo. Primero, a la oficina de Enjoy Rome en Via Germanico 8, 25 minutos antes de la hora. Enseñamos el bono y el DNI, y una persona nos acompaña hasta la entrada de los Museos.",
     tip:"DNI de los dos, hombros y rodillas cubiertos, sin mochilas grandes ni palos de selfie." },
@@ -190,7 +192,8 @@ const DAYS = [
   lead: "Aventino, Bocca della Verità, Gueto e Isola Tiberina. Atardecer de despedida en el Pincio y al aeropuerto.",
   km: "9 km", sunset: "16:58",
   stops: [
-  { id:"checkout", t:"08:30", n:"Desayuno y check-out", s:"Dejar las maletas en el alojamiento", k:"r", q:"Via Giovanni Vitelleschi 42, Roma",
+  { id:"desayuno4", t:"07:45", n:"Desayuno", s:"Prati, sin prisa", k:"f", food:"des", dur:"40 min" },
+  { id:"checkout", t:"08:30", n:"Check-out", s:"Dejar las maletas en el alojamiento", k:"r", q:"Via Giovanni Vitelleschi 42, Roma",
     que:"Check-out antes de las 11:00. Dejamos las maletas en el alojamiento hasta las 17:45 y salimos solo con lo del día." },
   { id:"taxi4", t:"09:20", n:"Taxi al Aventino", s:"Hasta Piazza dei Cavalieri di Malta", k:"m", q:"Piazza dei Cavalieri di Malta, Roma", w:"15 min",
     que:"El domingo por la mañana hay poco tráfico. Alternativa: metro A a Termini, B a Circo Massimo y 10–15 min cuesta arriba." },
@@ -242,6 +245,20 @@ const DAYS = [
 ];
 
 const FOOD = {
+  des: { title:"Desayuno", zone:"Prati, a 5–10 minutos del alojamiento", zq:"colazione bar Prati, Roma",
+    opts:[
+      { n:"Sciascia Caffè 1919", t:"Café histórico", d:"De 1919, en Via Fabio Massimo 80A, al lado. Famoso por el café con chocolate. Abre a las 7:00.", q:"Sciascia Caffè 1919, Via Fabio Massimo 80A, Roma" },
+      { n:"Compagnia del Pane", t:"Panadería", d:"Justo enfrente de Sciascia. Bollería y pan recién hecho.", q:"Compagnia del Pane, Via Fabio Massimo 87, Roma" },
+      { n:"Dolce Maniera", t:"Pastelería", d:"Un sótano junto a Ottaviano con cornetti muy baratos. Abre muy temprano.", q:"Dolce Maniera, Via Barletta, Roma" },
+      { n:"Castroni", t:"Tienda gourmet con barra", d:"En Via Cola di Rienzo 196: café en la barra y productos italianos para llevar.", q:"Castroni, Via Cola di Rienzo 196, Roma" },
+      { n:"Pasticceria Ruberto", t:"Pastelería de barrio", d:"Cornetti calientes y buenos precios, muy de vecinos.", q:"Pasticceria Ruberto, Prati, Roma" }
+    ]},
+  desc: { title:"Desayuno o merienda en el centro", zone:"Navona y Campo de' Fiori", zq:"colazione centro storico Roma",
+    opts:[
+      { n:"Coromandel", t:"Brunch", d:"Desayuno de sentarse con calma, cerca de Piazza Navona. De la lista de tu amiga.", q:"Coromandel, Via di Monte Giordano, Roma" },
+      { n:"Antico Forno Roscioli", t:"Panadería", d:"Pizza bianca y dulces, cerca de Campo de' Fiori.", q:"Antico Forno Roscioli, Roma" },
+      { n:"Sant'Eustachio Il Caffè", t:"Café histórico", d:"Al lado del Panteón, uno de los cafés más famosos de Roma.", q:"Sant'Eustachio Il Caffè, Roma" }
+    ]},
   d1c: { title:"Comida del jueves", zone:"Entre el Panteón y Navona", zq:"restaurantes cerca del Panteón, Roma",
     opts:[
       { n:"Osteria da Fortunata – Pantheon", t:"Cocina romana", d:"Pasta fresca hecha a la vista. Muy famosa: contad con cola.", q:"Osteria da Fortunata Pantheon, Roma" },
